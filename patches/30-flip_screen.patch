@@ -1,0 +1,19 @@
+# Echo Nano V3.0.0: "Auto Rotate" -> "Flip Screen", flipped by default.
+#
+# The setting (Chinese source text: 屏幕翻转, "screen flip") has nothing to do
+# with orientation sensing: it is one byte, sysconfig+0x252 (0x0300c190), that
+# picks one of two fixed OLED init sequences (LCD driver mod04):
+#   byte 1 = menu "Disabled": A1 C8, mux 32, offset 16, RAM page offset 0
+#   byte 0 = menu "Enabled":  A0 C0, mux 64, offset 0,  RAM page offset 2
+# i.e. a 180-degree rotation. Buttons are not remapped.
+#
+# Defaults are written in two places; both now leave the byte 0 (Enabled):
+#   - mod01 boot: when the saved settings block doesn't match (first boot,
+#     settings layout change), defaults are built on the stack
+#   - mod32 Factory Reset: clears sysconfig+0x252..0x2d1, then stored r7 (=1)
+# A device with valid saved settings keeps its current choice.
+
+lang:125:en:Flip Screen
+
+01:0307aae2:8df81a05>8df81a65  # boot defaults: strb.w r0(=1),[sp,#0x51a] -> strb.w r6(=0)
+32:0307c72a:85f85272>00bf00bf  # factory reset: drop strb.w r7(=1),[r5,#0x252]; memset left 0

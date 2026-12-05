@@ -25,6 +25,9 @@ Image layout (all little-endian), reverse-engineered from V3.0.0:
 import csv, json, os, struct, sys, zlib
 
 IMG_MAGIC = b"ROCK26IMAGERES  "
+# order of the 21 language blocks in the menu string section
+LANGS = ["zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "it", "es", "pt", "ru",
+         "sv", "th", "pl", "da", "nl", "el", "cs", "tr", "he", "ar"]
 
 
 def rkcrc32(buf):
@@ -226,9 +229,7 @@ class Firmware:
                 txt = b[58:].decode("utf-16le", "replace").split("\0")[0]
                 col.append((hdr, txt))
             table.append(col)
-        names = ["zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "it", "es", "pt", "ru",
-                 "sv", "th", "pl", "da", "nl", "el", "cs", "tr", "he", "ar"]
-        langs = [f"lang{li:02d}_{names[li]}" if li < len(names) and nlang == 21 else f"lang{li:02d}"
+        langs = [f"lang{li:02d}_{LANGS[li]}" if li < len(LANGS) and nlang == 21 else f"lang{li:02d}"
                  for li in range(nlang)]
         with open(os.path.join(out, "menu_strings.csv"), "w", newline="", encoding="utf-8-sig") as f:
             w = csv.writer(f)
@@ -269,6 +270,8 @@ patch IN.IMG OUT.IMG [--date YYYYMMDD] PATCHFILE...
   Patch lines ('#' starts a comment):
     MOD:EXECADDR:OLDHEX>NEWHEX   replace bytes at an exec address of module MOD
                                  (code or data region); OLDHEX must match first
+    lang:ID:LANG:text            replace UI string ID (hex) in language LANG
+                                 (code such as en, index, or * for all)
     image:ID:WxH@SRC             image table entry ID = W x H pixels taken from
                                  image SRC's pixel data (SRC must be >= W*H px);
                                  raises the image count if needed
@@ -317,8 +320,26 @@ def apply_patches(data, files, date=None):
                     struct.pack_into("<I", d, img_off + 16, iid + 1)
                 print(f"image {iid}: {w}x{h} from image {src} pixels (table file 0x{ent:x})")
                 continue
+            if line.startswith("lang:"):
+                _, sid, lang, text = line.split(":", 3)
+                sid = int(sid, 16)
+                moff, _ = fw.sections["menu_strings"]
+                nlang = struct.unpack_from("<H", d, moff)[0]
+                langs = range(nlang) if lang == "*" else [
+                    LANGS.index(lang) if lang in LANGS else int(lang, 0)]
+                raw = text.strip().encode("utf-16le")
+                if len(raw) > 200:
+                    raise SystemExit(f"{where}: text longer than 100 characters")
+                for li in langs:
+                    blk = moff + struct.unpack_from("<I", d, moff + 2 + li * 4)[0]
+                    slot = blk + sid * 258
+                    if struct.unpack_from("<H", d, slot)[0] != sid:
+                        raise SystemExit(f"{where}: string 0x{sid:x} not found in language {li}")
+                    d[slot + 58:slot + 258] = raw.ljust(200, b"\0")
+                    print(f"lang {LANGS[li]} string 0x{sid:x}: {text.strip()!r}")
+                continue
             mod, addr, val = line.split(":", 2)
-            mod, addr = int(mod, 0), int(addr, 16)
+            mod, addr = int(mod, 10), int(addr, 16)
             old, new = (bytes.fromhex(x.replace(" ", "")) for x in val.split(">"))
             if len(old) != len(new):
                 raise SystemExit(f"{where}: old/new length differ")

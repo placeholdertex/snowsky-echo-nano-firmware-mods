@@ -19,6 +19,7 @@ the previous one (see *Porting*).
 |---|---|
 | `patches/10-browser_wide_text.patch` | Media Library browser (Artists, Albums, Genres, All Songs, Favorites): no large icon, no folder glyph on artist/album rows; text area 77 px -> 108 px (songs) / 120 px (artists, albums) |
 | `patches/20-filebrowser_no_icon.patch` | File Browser: no large folder icon; small glyphs kept, text area +31 px |
+| `patches/30-flip_screen.patch` | Settings: "Auto Rotate" renamed "Flip Screen" (English; it is a fixed 180° flip, there is no orientation sensor) and the screen is flipped by default after first boot or Factory Reset |
 
 Patches are applied in file-name order. `20-` reuses the row-bar images that
 `10-` adds.
@@ -59,6 +60,7 @@ after the custom build, so it replaces it. Flash it the same way.
 ```
 # comment
 image:240:123x16@71          # image table entry 240 = 123x16, pixels of image 71
+lang:125:en:Flip Screen      # UI string 0x125 in English (language code, index or *)
 23:0307c8f0:d5f7ccfc>00bf00bf   # module 23, exec address, stock bytes > new bytes
 ```
 
