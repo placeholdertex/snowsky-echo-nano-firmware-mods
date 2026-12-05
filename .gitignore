@@ -1,0 +1,7 @@
+# Official firmware and anything derived from it: never commit
+*.IMG
+*.img
+/extracted/
+/out/
+/Read me.txt
+__pycache__/

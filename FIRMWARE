@@ -1,0 +1,5 @@
+# Stock firmware this branch's patches are written for (sourced by build.sh).
+# Patch addresses are specific to this exact build.
+FW_VERSION=V3.0.0
+FW_FILE=NANOV300.IMG
+FW_SHA256=5970e2653fc098c6e85601f1a5701140fe9c23c2e58a2d022af749c86e342780

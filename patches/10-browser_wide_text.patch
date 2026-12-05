@@ -1,0 +1,50 @@
+# Echo Nano V3.0.0: wider text in the Media Library browser (Artists, Albums,
+# Genres, All Songs, Favorites ... all drawn by mod23 "BrowserWinService").
+#
+# Stock row layout (128x32, two 16-px rows, paint routine 0x0307c7f8):
+#   x 0..29    library icon, image 127 (30x32)
+#   x 31..122  row bar: image 128 (white) / image 18 (black, selected), 92x16
+#   x 32..41   song/folder glyph: images 132/133 or 10/11 (10x12)
+#   x 44..121  text (width 77)
+#   x 124..126 scrollbar (images 8/9)
+# Patched: icon not drawn, bar x 0..122, text x 13..121 (108 px) after the
+# song (note) glyph at x 1; group rows (artists, albums, ...) get no folder
+# glyph and their text starts at x 1 (120 px).
+#
+# Glyph choice (stock): song level -> note 132 (selected) / 11; any other
+# level -> folder 133 (selected) / 10. Each folder branch is 8 bytes
+#   movs r1,#32; mov r2,r6; movs r0,#img; b draw
+# and becomes
+#   movs r0,#1; strh.w r0,[sp,#8] (text rect x0 = 1); b past_draw
+#
+# Both paint paths are patched: full redraw (0x0307c884..) and the partial
+# cursor-move redraw (0x0307ca40..).
+
+# new 123x16 row bars from uniform pixel data: 71 = 128x32 white, 129 = black
+image:240:123x16@71
+image:241:123x16@129
+
+23:0307c7fe:4d20>6c20        # text width: movs r0,#77 -> #108 (stored at sp+0x10)
+23:0307c8f0:d5f7ccfc>00bf00bf  # don't draw image 127 (bl draw_image -> nop; nop)
+
+# full redraw
+23:0307c90c:1f27>0027        # bar x: movs r7,#31 -> #0
+23:0307c910:2c20>0d20        # text x0: movs r0,#44 -> #13
+23:0307c924:2c30>0d30        # text x1 = width + x0: adds r0,#44 -> #13
+23:0307c940:8020>f020        # unselected bar: image 128 -> 240
+23:0307c954:1220>f120        # selected bar:   image 18  -> 241
+23:0307c990:20213246852002e0>0120adf8080004e0  # selected folder row -> x0=1, b 0x0307c9a2
+23:0307c99a:2021>0121        # selected note glyph x: movs r1,#32 -> #1
+23:0307c9f2:202132460a20d1e7>0120adf80800d3e7  # unselected folder row -> x0=1, b 0x0307c9a2
+23:0307c9fa:2021>0121        # unselected note glyph x
+
+# partial redraw (cursor move)
+23:0307ca50:1f27>0027        # bar x
+23:0307ca52:4ff02c08>4ff00d08  # text x0: mov.w r8,#44 -> #13
+23:0307ca74:2c30>0d30        # text x1
+23:0307ca94:8020>f020        # unselected bar
+23:0307caa8:1220>f120        # selected bar
+23:0307cae4:20213246852002e0>0120adf8080004e0  # selected folder row -> x0=1, b 0x0307caf6
+23:0307caee:2021>0121        # selected note glyph x
+23:0307cb46:202132460a20d1e7>0120adf80800d3e7  # unselected folder row -> x0=1, b 0x0307caf6
+23:0307cb4e:2021>0121        # unselected note glyph x

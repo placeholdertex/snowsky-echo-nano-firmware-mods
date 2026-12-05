@@ -1,0 +1,31 @@
+# Echo Nano V3.0.0: File Browser (Folder Navigation, mod31) without the large
+# folder icon. Needs images 240/241 from 10-browser_wide_text.patch.
+#
+# Stock row layout (two 16-px rows):
+#   x 0..29    folder icon, image 148 (30x32)
+#   x 31..122  row bar: image 128 / 18 (selected), 92x16
+#   x 32..41   folder / music / other-file glyph (kept, moved to x 1)
+#   x 44|45..  text (x1 = width of image 17 (78) + 44|45, unchanged)
+# Two paint paths: partial redraw (0x0307ca34..) and full redraw (0x0307cb7a..).
+
+31:0307ca14:d5f73afc>00bf00bf  # don't draw image 148 (partial-path variant)
+31:0307cb90:d5f77cfb>00bf00bf  # don't draw image 148 (full redraw)
+
+# partial redraw
+31:0307ca58:4ff02d0b>4ff00d0b  # text x0: mov.w fp,#45 -> #13
+31:0307ca7a:4ff01f01>4ff00001  # bar x: mov.w r1,#31 -> #0
+31:0307ca94:12208020>f120f020  # bar images 18/128 -> 241/240 (ite eq)
+31:0307cab8:4ff02001>4ff00101  # glyph x: mov.w r1,#32 -> #1 (folder)
+31:0307cb12:4ff02001>4ff00101  #   (other file)
+31:0307cb2c:4ff02001>4ff00101  #   (music file)
+
+# full redraw (unselected bar not drawn: canvas is cleared)
+31:0307cc0c:2c20>0d20          # text x0: movs r0,#44 -> #13
+31:0307cc7a:1f211220>0021f120  # selected bar: x 31 -> 0, image 18 -> 241
+31:0307cc9e:4ff02001>4ff00101  # glyph x (folder)
+31:0307ccfa:4ff02001>4ff00101  #   (other file)
+31:0307cd12:4ff02001>4ff00101  #   (music file)
+
+# "File Not Found!" in an empty folder: keep it where it sat relative to the
+# list (x0 50 -> 19); rect x1 stays 128.
+31:0307cbd8:3220>1320
